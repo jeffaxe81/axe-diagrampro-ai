@@ -1,0 +1,22 @@
+import { Injectable, UnauthorizedException, ServiceUnavailableException } from '@nestjs/common';
+import { createRemoteJWKSet, jwtVerify } from 'jose';
+
+@Injectable()
+export class IdentityVerifier {
+  private jwks?: ReturnType<typeof createRemoteJWKSet>;
+  async verify(authorization: string | undefined) {
+    const issuer = process.env.OIDC_ISSUER;
+    const audience = process.env.OIDC_AUDIENCE;
+    const jwksUrl = process.env.OIDC_JWKS_URL;
+    if (!issuer || !audience || !jwksUrl) throw new ServiceUnavailableException('Identidade indisponível');
+    if (!authorization?.startsWith('Bearer ')) throw new UnauthorizedException();
+    try {
+      const url = new URL(jwksUrl);
+      if (url.protocol !== 'https:') throw new Error('HTTPS required');
+      this.jwks ??= createRemoteJWKSet(url, { timeoutDuration: 3000 });
+      const { payload } = await jwtVerify(authorization.slice(7), this.jwks, { issuer, audience, algorithms: ['RS256'], requiredClaims: ['sub','exp','iat'] });
+      if (typeof payload.sub !== 'string' || !payload.sub) throw new Error('Missing subject');
+      return { subject: payload.sub };
+    } catch { throw new UnauthorizedException('Credencial inválida'); }
+  }
+}
