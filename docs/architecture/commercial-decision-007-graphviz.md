@@ -1,0 +1,5 @@
+# Decisão comercial 007 — Graphviz
+
+Aprovada pelo responsável: manter Graphviz como componente independente e complementar ao ELK.js e PlantUML, condicionado à conformidade EPL-2.0 e preservação do código proprietário. Complementa ADR-047 e ADR-051. Licença atual confirmada em https://graphviz.org/license/. Validar versão, plugins, fontes, dependências e imagem; preservar avisos, disponibilizar fonte correspondente do componente distribuído conforme EPL e avaliar obrigações de distribuição comercial da seção 4. Preferir processo isolado e interface própria, sem modificações inicialmente; isolamento não garante conclusão jurídica. Restringir acesso a arquivos e rede, recursos e entrada DOT. Não instalar nem distribuir antes de validação. Sem testes, builds, CI ou deploy.
+
+Próxima decisão: Weblate opcional do ADR-048. GPL-3.0-or-later confirmada em https://github.com/WeblateOrg/weblate/blob/main/docs/contributing/license.rst. Recomendar uso interno separado, fora da distribuição comercial, mantendo catálogos próprios i18next e revisão Git. Não exigir editor próprio na V1.
