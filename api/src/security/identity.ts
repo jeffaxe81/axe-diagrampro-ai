@@ -1,5 +1,5 @@
 import { Injectable, UnauthorizedException, ServiceUnavailableException } from '@nestjs/common';
-import { createRemoteJWKSet, jwtVerify } from 'jose';
+import type { createRemoteJWKSet } from 'jose';
 
 @Injectable()
 export class IdentityVerifier {
@@ -11,6 +11,7 @@ export class IdentityVerifier {
     if (!issuer || !audience || !jwksUrl) throw new ServiceUnavailableException('Identidade indisponível');
     if (!authorization?.startsWith('Bearer ')) throw new UnauthorizedException();
     try {
+      const { createRemoteJWKSet, jwtVerify } = await import('jose');
       const url = new URL(jwksUrl);
       if (url.protocol !== 'https:') throw new Error('HTTPS required');
       this.jwks ??= createRemoteJWKSet(url, { timeoutDuration: 3000 });
