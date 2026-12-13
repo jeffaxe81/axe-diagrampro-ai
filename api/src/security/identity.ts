@@ -10,11 +10,11 @@ export class IdentityVerifier {
     const audience = process.env.OIDC_AUDIENCE;
     const jwksUrl = process.env.OIDC_JWKS_URL;
     if (!issuer || !audience || !jwksUrl) throw new ServiceUnavailableException('Identidade indisponível');
-    if (typeof authorization !== 'string' || !authorization.startsWith('Bearer ')) throw new UnauthorizedException();
+    if (typeof authorization !== 'string' || !/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/i.test(authorization)) throw new UnauthorizedException();
     try {
       const { createRemoteJWKSet, jwtVerify } = await import('jose');
       const url = new URL(jwksUrl);
-      if (url.protocol !== 'https:') throw new Error('HTTPS required');
+      if (url.protocol !== 'https:' || url.username || url.password || url.hash) throw new Error('HTTPS required');
       if (!this.jwks || this.jwksEndpoint !== url.href) {
         this.jwks = createRemoteJWKSet(url, { timeoutDuration: 3000 });
         this.jwksEndpoint = url.href;
