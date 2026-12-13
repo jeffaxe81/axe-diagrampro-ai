@@ -2,8 +2,26 @@ import { z } from 'zod';
 const name = z.string().trim().min(1).max(200);
 const id = z.string().uuid();
 const node = z.object({id:z.string().min(1).max(200),position:z.object({x:z.number().finite().min(-1e7).max(1e7),y:z.number().finite().min(-1e7).max(1e7)}),data:z.record(z.string(),z.unknown())}).passthrough();
-const edge = z.object({id:z.string().min(1).max(200),source:z.string(),target:z.string()}).passthrough();
+const edge = z.object({id:z.string().min(1).max(200),source:z.string().min(1).max(200),target:z.string().min(1).max(200)}).passthrough();
 export const diagramContent = z.object({nodes:z.array(node).max(10000),edges:z.array(edge).max(20000)}).strict().superRefine((d,ctx)=>{
+  // PostgreSQL jsonb cannot store U+0000, including in nested keys.
+  const pending: unknown[] = [d];
+  while (pending.length) {
+    const value = pending.pop();
+    if (typeof value === 'string' && value.includes('\u0000')) {
+      ctx.addIssue({code:'custom',message:'Texto contém caractere inválido'});
+      return;
+    }
+    if (value && typeof value === 'object') {
+      for (const [key, child] of Object.entries(value)) {
+        if (key.includes('\u0000')) {
+          ctx.addIssue({code:'custom',message:'Chave contém caractere inválido'});
+          return;
+        }
+        pending.push(child);
+      }
+    }
+  }
   const ids = new Set(d.nodes.map(n=>n.id));
   if(ids.size!==d.nodes.length || new Set(d.edges.map(e=>e.id)).size!==d.edges.length || d.edges.some(e=>!ids.has(e.source)||!ids.has(e.target))) ctx.addIssue({code:'custom',message:'Identificadores ou conexões inválidos'});
 });
