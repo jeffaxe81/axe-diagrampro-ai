@@ -4,6 +4,8 @@ import { OpenFgaClient } from '@openfga/sdk';
 @Injectable()
 export class ResourceAuthorization {
   async require(subject: string, relation: 'viewer' | 'editor' | 'owner', object: string): Promise<void> {
+    // OpenFGA reserves wildcard and userset syntax; never interpret an OIDC subject as either.
+    if (!subject || /[\s*#:\u0000-\u001f\u007f]/u.test(subject)) throw new ForbiddenException('Identidade inválida');
     const apiUrl = process.env.OPENFGA_API_URL;
     const storeId = process.env.OPENFGA_STORE_ID;
     const authorizationModelId = process.env.OPENFGA_MODEL_ID;
