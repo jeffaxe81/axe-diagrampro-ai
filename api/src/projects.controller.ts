@@ -12,6 +12,7 @@ function parse<T>(schema: z.ZodType<T>, value: unknown): T {
 // Organization-wide access only; finer resource policies must precede sharing.
 @Controller('organizations/:organizationId')
 @UseGuards(IdentityGuard)
+@Header('Cache-Control','no-store')
 export class ProjectsController {
   constructor(private readonly repo: DiagramRepository, private readonly auth: ResourceAuthorization) {}
   private async scope(req: AuthenticatedRequest, raw: string, relation: 'viewer'|'editor') {
@@ -19,7 +20,7 @@ export class ProjectsController {
     await this.auth.require(subject(req), relation, 'organization:'+id);
     return id;
   }
-  @Get('projects') @Header('Cache-Control','no-store')
+  @Get('projects')
   async projects(@Req() req: AuthenticatedRequest,@Param('organizationId') raw:string) {
     return this.repo.listProjects(await this.scope(req,raw,'viewer'));
   }
@@ -28,7 +29,7 @@ export class ProjectsController {
     const org=await this.scope(req,raw,'editor');
     return this.repo.createProject(org,parse(contracts.createProject,body).name);
   }
-  @Get('projects/:projectId/diagrams') @Header('Cache-Control','no-store')
+  @Get('projects/:projectId/diagrams')
   async diagrams(@Req() req: AuthenticatedRequest,@Param('organizationId') raw:string,@Param('projectId') project:string) {
     return this.repo.listDiagrams(await this.scope(req,raw,'viewer'),parse(contracts.resourceId,project));
   }
