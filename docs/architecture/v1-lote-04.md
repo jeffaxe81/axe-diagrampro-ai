@@ -1,0 +1,3 @@
+# Lote 04
+
+Rotas remotas desabilitadas por padrão (ENABLE_REMOTE_PROJECTS). Modelo FGA inicial concede acesso organizacional amplo; não habilitar até implementar permissões por projeto/diagrama, provisionamento de relações, credenciais de serviço, revogação, validação semântica completa e limites de consulta. OIDC RS256 com JWKS HTTPS; validar configuração Keycloak e distinguir tokens de acesso. Cliente frontend preparado, provider integrado, mas login, proxy /api e consumo pela interface pendentes. Contratos Zod locais ainda não compartilhados. NodeNext e import dinâmico JOSE preparados, sem compilação. Nenhum teste, build, CI, migração ou deploy executado.
