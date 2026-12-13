@@ -1,36 +1,41 @@
-name: Lockfile bootstrap
+name: Import verified lockfile
 on:
   push:
     branches: [develop]
     paths:
       - '.github/workflows/lockfile-bootstrap.yml'
 permissions:
-  contents: read
+  contents: write
+  actions: read
 jobs:
-  lockfile:
+  import:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: false
+          ref: develop
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: '16670289914'
+          run-id: '49101120481'
+          github-token: ${{ github.token }}
+          path: evidence
+      - run: |
+          test "$(cat evidence/source-commit.txt)" = 044683d058602add50370e5bcf4f6843e2936de4
+          (cd evidence && sha256sum -c lockfile.sha256)
+          git diff --exit-code 044683d058602add50370e5bcf4f6843e2936de4 HEAD -- '**/package.json' package.json pnpm-workspace.yaml
+          test ! -e pnpm-lock.yaml
+          cp evidence/pnpm-lock.yaml pnpm-lock.yaml
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - run: npm install --global pnpm@10.12.1
-      - run: pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts
-      - run: |
-          test -s pnpm-lock.yaml
-          git diff --exit-code -- '**/package.json' package.json pnpm-workspace.yaml
-          sha256sum pnpm-lock.yaml > lockfile.sha256
-          git rev-parse HEAD > source-commit.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: pnpm-lockfile
-          path: |
-            pnpm-lock.yaml
-            lockfile.sha256
-            source-commit.txt
-          if-no-files-found: error
       - run: pnpm install --frozen-lockfile
-      - run: sha256sum -c lockfile.sha256
+      - run: |
+          cmp evidence/pnpm-lock.yaml pnpm-lock.yaml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add pnpm-lock.yaml
+          git commit -m 'build: import verified workspace lockfile'
+          git push origin HEAD:develop
