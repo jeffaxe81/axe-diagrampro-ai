@@ -1,5 +1,5 @@
 import { z } from 'zod';
-const name = z.string().trim().min(1).max(200);
+const name = z.string().trim().min(1).max(200).refine(value => !value.includes('\u0000'), 'Nome contém caractere inválido');
 const id = z.string().uuid();
 const node = z.object({id:z.string().min(1).max(200),position:z.object({x:z.number().finite().min(-1e7).max(1e7),y:z.number().finite().min(-1e7).max(1e7)}),data:z.record(z.string(),z.unknown())}).passthrough();
 const edge = z.object({id:z.string().min(1).max(200),source:z.string().min(1).max(200),target:z.string().min(1).max(200)}).passthrough();
