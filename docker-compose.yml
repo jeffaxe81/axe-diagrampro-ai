@@ -5,14 +5,25 @@ services:
       POSTGRES_DB: diagrampro
       POSTGRES_USER: diagrampro
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U diagrampro -d diagrampro"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
     volumes:
       - db:/var/lib/postgresql/data
   api:
     build: ./api
     environment:
-      DATABASE_URL: postgresql://diagrampro:${POSTGRES_PASSWORD}@db:5432/diagrampro
+      PGHOST: db
+      PGPORT: '5432'
+      PGDATABASE: diagrampro
+      PGUSER: diagrampro
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD}
     ports: ["127.0.0.1:3000:3000"]
-    depends_on: [db]
+    depends_on:
+      db:
+        condition: service_healthy
   web:
     build: ./web
     ports: ["127.0.0.1:5173:5173"]
