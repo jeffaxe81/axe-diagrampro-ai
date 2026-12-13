@@ -1,9 +1,6 @@
 name: Import verified lockfile
 on:
-  push:
-    branches: [develop]
-    paths:
-      - '.github/workflows/lockfile-bootstrap.yml'
+  workflow_dispatch:
 permissions:
   contents: write
   actions: read
