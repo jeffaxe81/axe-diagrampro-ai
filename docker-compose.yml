@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: diagrampro
+      POSTGRES_USER: diagrampro
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD}
+    volumes:
+      - db:/var/lib/postgresql/data
+  api:
+    build: ./api
+    environment:
+      DATABASE_URL: postgresql://diagrampro:${POSTGRES_PASSWORD}@db:5432/diagrampro
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [db]
+  web:
+    build: ./web
+    ports: ["127.0.0.1:5173:5173"]
+volumes:
+  db:
