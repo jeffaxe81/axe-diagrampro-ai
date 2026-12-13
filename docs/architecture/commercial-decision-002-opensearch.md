@@ -1,0 +1,3 @@
+# Decisão comercial 002 — OpenSearch
+
+Aprovada pelo responsável: substituir Loki por OpenSearch, condicionado à validação de licença, dimensionamento e equivalência funcional. Complementa ADR-015 e ADR-051. OpenSearch Apache-2.0 conforme https://github.com/opensearch-project/OpenSearch/blob/main/LICENSE.txt; Data Prepper Apache-2.0 conforme https://github.com/opensearch-project/data-prepper/blob/main/LICENSE. Validar versões, plugins, Dashboards, imagens, SBOM, retenção, TLS, RBAC, isolamento, ingestão OpenTelemetry, consultas e custos de recursos. Não presumir compatibilidade LogQL. Preservar avisos e NOTICE. Nenhuma substituição operacional até validação; sem testes, builds, CI ou deploy. Próxima decisão: Tempo versus Jaeger ou rastreamento integrado OpenSearch.
