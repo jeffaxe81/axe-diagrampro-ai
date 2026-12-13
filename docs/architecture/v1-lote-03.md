@@ -1,0 +1,3 @@
+# Lote 03
+
+Repositórios internos Drizzle, contratos TypeScript, SQL inicial preparado, verificadores OIDC e OpenFGA registrados como providers. Não expor rotas de dados antes de validação runtime, associação confiável de organização e sujeito, modelo OpenFGA, credenciais de serviço e política de revogação. SQL preparado não é migração Drizzle gerada; reconciliar metadados antes de executar. Contratos ainda não consumidos pelos aplicativos. Dockerfiles npm preservados até lockfile pnpm real; não simular lockfile. Dependências e compatibilidade ESM/CJS pendentes de verificação. Nenhum teste, build, CI, migração ou deploy autorizado.
