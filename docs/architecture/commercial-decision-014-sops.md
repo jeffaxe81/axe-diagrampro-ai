@@ -1,0 +1,5 @@
+# Decisão comercial 014 — SOPS
+
+Aprovada pelo responsável: incorporar funcionalidades do SOPS ao AXE Secrets Manager, usando bibliotecas criptográficas consolidadas e auditoria independente. Complementa ADR-019, ADR-051 e decisão 013. SOPS MPL-2.0 verificada em https://github.com/getsops/sops/blob/main/LICENSE; obrigações por arquivo conforme https://www.mozilla.org/en-US/MPL/2.0/FAQ/. Implementação independente sem copiar código MPL; avaliar age (BSD-3-Clause, https://github.com/FiloSottile/age/blob/main/LICENSE) e bibliotecas consolidadas por versão. Requisitos propostos: criptografia autenticada de arquivos e campos estruturados, gestão de destinatários e chaves, rotação, integridade, recuperação, migração e ausência de segredos em logs. Não presumir compatibilidade de formato SOPS; preservar dados existentes até migração validada. Auditoria independente bloqueante. Nenhuma implementação, instalação, teste, build, CI ou deploy.
+
+Próxima decisão: resvg, candidato MPL-2.0 (https://github.com/linebender/resvg); verificar wrapper e artefatos específicos. Avaliar manutenção independente versus renderização por navegador, sem presumir equivalência.
