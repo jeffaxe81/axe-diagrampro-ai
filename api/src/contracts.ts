@@ -1,15 +1,16 @@
 import { z } from 'zod';
-const name = z.string().trim().min(1).max(200).refine(value => !value.includes('\u0000'), 'Nome contém caractere inválido');
+const invalidText = (value: string) => /[\u0000\uD800-\uDFFF]/u.test(value);
+const name = z.string().trim().min(1).max(200).refine(value => !invalidText(value), 'Nome contém caractere inválido');
 const id = z.string().uuid();
 const elementId = z.string().min(1).max(200).refine(value => value.trim().length > 0, 'Identificador vazio');
 const node = z.object({id:elementId,position:z.object({x:z.number().finite().min(-1e7).max(1e7),y:z.number().finite().min(-1e7).max(1e7)}),data:z.record(z.string(),z.unknown())}).passthrough();
 const edge = z.object({id:elementId,source:elementId,target:elementId}).passthrough();
 export const diagramContent = z.object({nodes:z.array(node).max(10000),edges:z.array(edge).max(20000)}).strict().superRefine((d,ctx)=>{
-  // PostgreSQL jsonb cannot store U+0000, including in nested keys.
+  // PostgreSQL jsonb rejects U+0000 and unpaired UTF-16 surrogates, including in nested keys.
   const pending: unknown[] = [d];
   while (pending.length) {
     const value = pending.pop();
-    if (typeof value === 'string' && value.includes('\u0000')) {
+    if (typeof value === 'string' && invalidText(value)) {
       ctx.addIssue({code:'custom',message:'Texto contém caractere inválido'});
       return;
     }
@@ -19,7 +20,7 @@ export const diagramContent = z.object({nodes:z.array(node).max(10000),edges:z.a
     }
     if (value && typeof value === 'object') {
       for (const [key, child] of Object.entries(value)) {
-        if (key.includes('\u0000')) {
+        if (invalidText(key)) {
           ctx.addIssue({code:'custom',message:'Chave contém caractere inválido'});
           return;
         }
