@@ -1,8 +1,9 @@
 import { z } from 'zod';
 const name = z.string().trim().min(1).max(200).refine(value => !value.includes('\u0000'), 'Nome contém caractere inválido');
 const id = z.string().uuid();
-const node = z.object({id:z.string().min(1).max(200),position:z.object({x:z.number().finite().min(-1e7).max(1e7),y:z.number().finite().min(-1e7).max(1e7)}),data:z.record(z.string(),z.unknown())}).passthrough();
-const edge = z.object({id:z.string().min(1).max(200),source:z.string().min(1).max(200),target:z.string().min(1).max(200)}).passthrough();
+const elementId = z.string().min(1).max(200).refine(value => value.trim().length > 0, 'Identificador vazio');
+const node = z.object({id:elementId,position:z.object({x:z.number().finite().min(-1e7).max(1e7),y:z.number().finite().min(-1e7).max(1e7)}),data:z.record(z.string(),z.unknown())}).passthrough();
+const edge = z.object({id:elementId,source:elementId,target:elementId}).passthrough();
 export const diagramContent = z.object({nodes:z.array(node).max(10000),edges:z.array(edge).max(20000)}).strict().superRefine((d,ctx)=>{
   // PostgreSQL jsonb cannot store U+0000, including in nested keys.
   const pending: unknown[] = [d];
@@ -10,6 +11,10 @@ export const diagramContent = z.object({nodes:z.array(node).max(10000),edges:z.a
     const value = pending.pop();
     if (typeof value === 'string' && value.includes('\u0000')) {
       ctx.addIssue({code:'custom',message:'Texto contém caractere inválido'});
+      return;
+    }
+    if (typeof value === 'number' && !Number.isFinite(value)) {
+      ctx.addIssue({code:'custom',message:'Número não finito'});
       return;
     }
     if (value && typeof value === 'object') {
