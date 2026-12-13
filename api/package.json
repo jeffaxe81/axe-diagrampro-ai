@@ -13,7 +13,9 @@
     "rxjs": "^7.8.0",
     "pg": "^8.13.0",
     "@nestjs/platform-fastify": "^11.0.0",
-    "drizzle-orm": "^0.44.0"
+    "drizzle-orm": "^0.44.0",
+    "jose": "^6.0.0",
+    "@openfga/sdk": "^0.9.0"
   },
   "devDependencies": {
     "typescript": "^5.8.0",
