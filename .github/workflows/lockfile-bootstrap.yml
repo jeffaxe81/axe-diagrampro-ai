@@ -15,12 +15,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: develop
+          fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
           artifact-ids: '16670289914'
           run-id: '49101120481'
           github-token: ${{ github.token }}
           path: evidence
+          merge-multiple: true
       - run: |
           test "$(cat evidence/source-commit.txt)" = 044683d058602add50370e5bcf4f6843e2936de4
           (cd evidence && sha256sum -c lockfile.sha256)
