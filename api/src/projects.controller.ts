@@ -12,7 +12,6 @@ function parse<T>(schema: z.ZodType<T>, value: unknown): T {
 // Organization-wide access only; finer resource policies must precede sharing.
 @Controller('organizations/:organizationId')
 @UseGuards(IdentityGuard)
-@Header('Cache-Control','no-store')
 export class ProjectsController {
   constructor(private readonly repo: DiagramRepository, private readonly auth: ResourceAuthorization) {}
   private async scope(req: AuthenticatedRequest, raw: string, relation: 'viewer'|'editor') {
@@ -20,19 +19,23 @@ export class ProjectsController {
     await this.auth.require(subject(req), relation, 'organization:'+id);
     return id;
   }
+  @Header('Cache-Control','no-store')
   @Get('projects')
   async projects(@Req() req: AuthenticatedRequest,@Param('organizationId') raw:string) {
     return this.repo.listProjects(await this.scope(req,raw,'viewer'));
   }
+  @Header('Cache-Control','no-store')
   @Post('projects')
   async create(@Req() req: AuthenticatedRequest,@Param('organizationId') raw:string,@Body() body:unknown) {
     const org=await this.scope(req,raw,'editor');
     return this.repo.createProject(org,parse(contracts.createProject,body).name);
   }
+  @Header('Cache-Control','no-store')
   @Get('projects/:projectId/diagrams')
   async diagrams(@Req() req: AuthenticatedRequest,@Param('organizationId') raw:string,@Param('projectId') project:string) {
     return this.repo.listDiagrams(await this.scope(req,raw,'viewer'),parse(contracts.resourceId,project));
   }
+  @Header('Cache-Control','no-store')
   @Post('projects/:projectId/diagrams')
   async createDiagram(@Req() req: AuthenticatedRequest,@Param('organizationId') raw:string,@Param('projectId') project:string,@Body() body:unknown) {
     const org=await this.scope(req,raw,'editor');const data=parse(contracts.createDiagram,body);
@@ -40,6 +43,7 @@ export class ProjectsController {
     if(!result) throw new ConflictException('Projeto indisponível');
     return result;
   }
+  @Header('Cache-Control','no-store')
   @Put('diagrams/:diagramId')
   async save(@Req() req: AuthenticatedRequest,@Param('organizationId') raw:string,@Param('diagramId') diagram:string,@Body() body:unknown) {
     const org=await this.scope(req,raw,'editor');const data=parse(contracts.saveDiagram,body);
