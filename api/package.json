@@ -1,0 +1,1 @@
+{"name":"axe-diagram-api","private":true,"scripts":{"build":"tsc","start":"node dist/main.js"},"dependencies":{"@nestjs/core":"^11.0.0","@nestjs/common":"^11.0.0","@nestjs/platform-express":"^11.0.0","reflect-metadata":"^0.2.2","rxjs":"^7.8.0","pg":"^8.13.0"},"devDependencies":{"typescript":"^5.8.0","@types/node":"^22.0.0","@types/pg":"^8.11.0"}}
