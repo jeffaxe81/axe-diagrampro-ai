@@ -3,12 +3,12 @@ import type {Node,Edge} from '@xyflow/react';
 const invalidText=(value:string)=>/[\u0000\uD800-\uDFFF]/u.test(value);
 // JSON persistence must not silently convert non-finite numbers or invalid Unicode.
 function validJsonValues(root:unknown):boolean {
- const pending:unknown[]=[root];const seen=new WeakSet<object>();
- while(pending.length){const v=pending.pop();
+ const pending:{value:unknown;exit?:boolean}[]=[{value:root}];const active=new WeakSet<object>();const seen=new WeakSet<object>();
+ while(pending.length){const frame=pending.pop()!;const v=frame.value;
  if(typeof v==='number'&&!Number.isFinite(v))return false;
  if(typeof v==='string'&&invalidText(v))return false;
- if(v&&typeof v==='object'){if(seen.has(v))continue;seen.add(v);
- for(const [k,value] of Object.entries(v)){if(invalidText(k))return false;pending.push(value)}
+ if(v&&typeof v==='object'){if(frame.exit){active.delete(v);seen.add(v);continue;}if(active.has(v))return false;if(seen.has(v))continue;active.add(v);pending.push({value:v,exit:true});
+ for(const [k,value] of Object.entries(v)){if(invalidText(k))return false;pending.push({value})}
  }}
  return true;
 }
