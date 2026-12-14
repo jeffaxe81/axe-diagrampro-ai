@@ -10,7 +10,7 @@ export class IdentityVerifier {
     const audience = process.env.OIDC_AUDIENCE;
     const jwksUrl = process.env.OIDC_JWKS_URL;
     if (!issuer || !audience || !jwksUrl) throw new ServiceUnavailableException('Identidade indisponível');
-    if (typeof authorization !== 'string' || !/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/i.test(authorization)) throw new UnauthorizedException();
+    if (typeof authorization !== 'string' || authorization.length > 16384 || !/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/i.test(authorization)) throw new UnauthorizedException();
     try {
       const { createRemoteJWKSet, jwtVerify } = await import('jose');
       const url = new URL(jwksUrl);
