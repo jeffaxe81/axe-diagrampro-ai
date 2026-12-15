@@ -15,7 +15,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm install && npm run test && npm run build
-        working-directory: web
-      - run: npm install && npm run build
-        working-directory: api
+      - run: npm install --global pnpm@10.12.1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter axe-diagram-web run test
+      - run: pnpm --filter axe-diagram-web run build
+      - run: pnpm --filter axe-diagram-api run build
