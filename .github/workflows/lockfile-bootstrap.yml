@@ -13,6 +13,7 @@ jobs:
         with:
           ref: develop
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           artifact-ids: '16670289914'
@@ -30,11 +31,14 @@ jobs:
         with:
           node-version: '24'
       - run: npm install --global pnpm@10.12.1
-      - run: pnpm install --frozen-lockfile
-      - run: |
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
           cmp evidence/pnpm-lock.yaml pnpm-lock.yaml
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add pnpm-lock.yaml
           git commit -m 'build: import verified workspace lockfile'
+          gh auth setup-git
           git push origin HEAD:develop
