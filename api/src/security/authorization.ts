@@ -15,8 +15,20 @@ export class ResourceAuthorization {
     let allowed = false;
     try {
       const client = new OpenFgaClient({ apiUrl, storeId, authorizationModelId });
-      const result = await client.check({ user: 'user:' + subject, relation, object });
-      allowed = result.allowed === true;
+      // Bound the request's wait time even if the upstream SDK stalls.
+      // This deadline does not cancel the underlying SDK request.
+      let deadline: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const result = await Promise.race([
+          client.check({ user: 'user:' + subject, relation, object }),
+          new Promise<never>((_, reject) => {
+            deadline = setTimeout(() => reject(new Error('Authorization deadline exceeded')), 5000);
+          }),
+        ]);
+        allowed = result.allowed === true;
+      } finally {
+        if (deadline !== undefined) clearTimeout(deadline);
+      }
     } catch { throw new ServiceUnavailableException('Autorização indisponível'); }
     if (!allowed) throw new ForbiddenException('Acesso não autorizado');
   }
