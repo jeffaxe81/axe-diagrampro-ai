@@ -26,7 +26,8 @@ export class History<T> {
  private push(stack:Snapshot<T>[],entry:Snapshot<T>){
   stack.push(entry);this.bytes+=entry.bytes;
   while(this.past.length+this.future.length>MAX_ENTRIES||this.bytes>MAX_BYTES){
-   const oldest=(this.past.length?this.past:this.future).shift();
+   // Evict the farthest state, preserving the nearest undo/redo steps.
+   const oldest=(stack===this.future&&this.past.length?this.past:this.future.length&&stack===this.past?this.future:stack).shift();
    if(!oldest)break;
    this.bytes-=oldest.bytes;
   }
