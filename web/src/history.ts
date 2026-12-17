@@ -12,11 +12,17 @@ export class History<T> {
  get canRedo(){return this.future.length>0}
  clear(){this.past=[];this.future=[];this.bytes=0}
  private snapshot(value:T):Snapshot<T>|undefined {
-  const raw=JSON.stringify(value);
-  if(raw===undefined)return undefined;
-  const bytes=new TextEncoder().encode(raw).byteLength;
-  if(bytes>MAX_BYTES)return undefined;
-  return {value:structuredClone(value),bytes};
+  try {
+   const raw=JSON.stringify(value);
+   if(raw===undefined)return undefined;
+   const bytes=new TextEncoder().encode(raw).byteLength;
+   if(bytes>MAX_BYTES)return undefined;
+   return {value:structuredClone(value),bytes};
+  } catch {
+   // Treat unserializable or unclonable values like oversized snapshots.
+   // Callers retain their existing history invalidation policy.
+   return undefined;
+  }
  }
  private pop(stack:Snapshot<T>[]):Snapshot<T>|undefined {
   const entry=stack.pop();
