@@ -48,15 +48,17 @@ export class History<T> {
  undo(current:T):T|undefined{
   if(!this.past.length)return undefined;
   const entry=this.snapshot(current);
+  if(!entry)return undefined;
   const previous=this.pop(this.past)!;
-  if(entry)this.push(this.future,entry);else this.clear();
+  this.push(this.future,entry);
   return previous.value;
  }
  redo(current:T):T|undefined{
   if(!this.future.length)return undefined;
   const entry=this.snapshot(current);
+  if(!entry)return undefined;
   const next=this.pop(this.future)!;
-  if(entry)this.push(this.past,entry);else this.clear();
+  this.push(this.past,entry);
   return next.value;
  }
 }
