@@ -127,6 +127,7 @@ async function removeDraft(){
   if(!confirm('Excluir este rascunho local? As versões dos projetos não serão alteradas.'))return;
   await navigator.locks.request('axe-diagram-save',{mode:'exclusive'},()=>{
    if(localStorage.getItem(key)!==expected){msg('Rascunho alterado durante a espera');return}
+   if(draftSlot.current?.key===key){msg('Desative o rascunho automático antes de excluir o rascunho atual');return}
    localStorage.removeItem(key);setDraftKeySelected('');refreshDrafts();msg('Rascunho excluído');
   });
  }catch(e){reportProjectError(e)}
