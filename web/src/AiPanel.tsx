@@ -21,7 +21,7 @@ function parseEditor(raw:string):Diagram{
  const d:unknown=JSON.parse(raw);if(!valid(d))throw Error('Diagrama inválido');return d;
 }
 function shortLabel(text:string):string{
- return text.replace(/[\u0000-\u001f\u007f]/g,' ').slice(0,120).replace(/[\uD800-\uDFFF]/u,'').trim()||'Sem rótulo';
+ return text.replace(/[\u0000-\u001f\u007f]/g,' ').slice(0,120).replace(/[\uD800-\uDFFF]/gu,'').trim()||'Sem rótulo';
 }
 function contextFor(d:Diagram):Context{
  if(d.nodes.length>100||d.edges.length>200)throw Error('Sugestões disponíveis para até 100 objetos e 200 conexões');
