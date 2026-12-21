@@ -9,7 +9,7 @@ function validJsonValues(root:unknown):boolean {
  if(typeof v==='bigint'||typeof v==='function'||typeof v==='symbol')return false;
  if(typeof v==='string'&&invalidText(v))return false;
  if(v&&typeof v==='object'){if(frame.exit){active.delete(v);seen.add(v);continue;}if(active.has(v))return false;if(seen.has(v))continue;active.add(v);pending.push({value:v,exit:true});
- if(Array.isArray(v)){for(let i=0;i<v.length;i++)if(!Object.prototype.hasOwnProperty.call(v,i)||v[i]===undefined)return false;}
+ if(Array.isArray(v)){for(let i=0;i<v.length;i++)if(!Object.prototype.hasOwnProperty.call(v,i)||v[i]===undefined)return false;for(const key of Object.keys(v)){const index=Number(key);if(!Number.isInteger(index)||index<0||index>=v.length||String(index)!==key)return false;}}
  for(const [k,value] of Object.entries(v)){if(invalidText(k))return false;pending.push({value})}
  }}
  return true;
