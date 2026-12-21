@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {beginLogin,finishLogin,oidcAvailable,refreshSession,federatedLogoutUrl,type AuthenticatedSession} from './oidc';
 import {clearRemoteSession,remoteListProjects,fetchRemoteDiagramList,remoteGetDiagram,remoteCreateProject,remoteCreateDiagram,remoteSaveRevision,remoteGetRevision,type RemoteProject,type RemoteDiagram} from './remote';
 import {valid,type Diagram} from './model';
+import {AiPanel} from './AiPanel';
 
 const PREFIX='axe-diagram:remote-pending:';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -319,5 +320,6 @@ export function RemotePanel(props:Props){
  <select aria-label="Criação remota pendente" disabled={busy} value={creationId} onChange={e=>setCreationId(e.target.value)}><option value="">Criações pendentes ({creations.length})</option>{creations.map(c=><option key={c.id} value={c.id}>{c.kind==='project'?'Projeto':'Diagrama'}: {c.name}</option>)}</select><button disabled={busy||!online||!chosenCreation} onClick={retryCreation}>Reenviar criação com mesma chave</button><button disabled={busy||!chosenCreation?.diagram} onClick={exportCreation}>Exportar criação pendente</button><button disabled={busy||!chosenCreation} onClick={discardCreation}>Descartar criação local</button>
  <select aria-label="Edição remota pendente" disabled={busy} value={pendingId} onChange={e=>setPendingId(e.target.value)}><option value="">Pendências ({pending.length})</option>{pending.map(p=><option key={p.id} value={p.id}>{new Date(p.createdAt).toLocaleString('pt-BR')} · v{p.expectedRevision} · {p.diagramId.slice(0,8)}</option>)}</select>
  <button disabled={busy||!online||!chosen} onClick={()=>reconcile()}>Reconciliar pendência</button><button disabled={busy||!online||!chosen} onClick={mergePending}>Mesclar alterações independentes</button><button disabled={busy||!online||!chosen} onClick={reapplyPending}>Reaplicar após conflito</button><button disabled={busy||!chosen} onClick={()=>{if(chosen&&props.loadEditor(JSON.stringify(chosen.diagram)))setBinding(null)}}>Abrir edição pendente</button><button disabled={busy||!chosen} onClick={exportPending}>Exportar edição pendente</button><button disabled={busy||!chosen} onClick={discardPending}>Descartar pendência local</button></>}
+ {session&&<AiPanel session={session} getGeneration={props.getGeneration} readEditor={props.readEditor} loadEditor={props.loadEditor}/>}
  <span role="status" aria-live="polite">{status}</span></details>
 }

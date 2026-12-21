@@ -39,6 +39,24 @@ Após reconexão, **Reconciliar pendência** consulta a revisão atual: conteúd
 
 Ainda pendentes: provisionamento real de Keycloak/OpenFGA, configuração de proxy e migrações PostgreSQL no ambiente autorizado, homologação de login/renovação/logout, sincronização e concorrência. Nenhuma execução, teste ou alteração de produção foi realizada.
 
+## Assistente IA de diagramas (experimental)
+
+O painel **Projetos remotos → Assistente IA de diagramas** permite gerar um diagrama por linguagem natural ou sugerir componentes e conexões adicionais para um diagrama atual. Exige sessão OIDC válida e autorização editor na organização. A rota `POST /organizations/:organizationId/ai/diagram` continua desativada por padrão.
+
+Configuração exclusiva do servidor:
+- `ENABLE_AI_DIAGRAMS=true`: habilita a rota; manter desativado até autorização e homologação.
+- `OPENAI_API_KEY`: credencial da API, apenas no ambiente do backend, nunca em variáveis Vite, código, logs ou armazenamento do navegador.
+- `AXE_AI_MODEL`: identificador de modelo OpenAI compatível com Responses API e Structured Outputs. Nenhum modelo, chave ou orçamento real foi configurado nesta alteração.
+
+O backend usa a Responses API HTTPS com esquema JSON estrito, limite de 3.500 tokens de saída, timeout de 20 segundos, limite de resposta de 256 KiB, sem ferramentas externas ou retentativas automáticas. Refusas, respostas incompletas, formatos desconhecidos, IDs repetidos, referências inexistentes e conexões duplicadas são rejeitados. Limites locais por instância: até 4 solicitações simultâneas e 10 por identidade/organização em 10 minutos. Para produção, ainda são necessários quotas distribuídas, controles de orçamento e homologação.
+
+Cada solicitação exige confirmação explícita de envio à OpenAI. Para sugestões, o contexto contém somente aliases temporários dos objetos, rótulos abreviados, formas e conexões (até 100 objetos e 200 conexões); não inclui tokens, identificadores reais dos objetos, propriedades arbitrárias nem o banco de dados. Para geração, envia apenas a descrição e contexto vazio. Não inserir dados confidenciais ou pessoais. `store:false` desabilita o armazenamento da resposta pela opção da API, mas não constitui garantia de retenção zero pelo provedor; revisar política e requisitos organizacionais antes de uso real.
+
+Cada proposta é limitada a 30 novos componentes e 60 novas conexões, sem scripts, HTML, estilos livres ou alteração de objetos existentes no modo sugestões. O backend valida a semântica do grafo e o frontend revalida a resposta, gera UUIDs próprios e posições em grade, apresenta a prévia textual e solicita autorização antes de aplicar. Se o documento mudar enquanto a solicitação está em andamento ou antes da aplicação, a proposta é recusada. A aplicação utiliza o carregamento e histórico já existentes do editor; não salva no PostgreSQL nem publica conteúdo automaticamente. O usuário revisa e salva quando desejar.
+
+Referência de implementação: https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=responses
+Não foram realizadas chamadas de IA, testes, builds nem homologação. A credencial, o modelo, a política de privacidade, o orçamento e a configuração do servidor ainda precisam ser definidos.
+
 ## Histórico original recuperado — pacote axe-diagrampro-ai-m022-r2.zip
 
 O texto abaixo é o README original, mantido como registro histórico. Seus comandos, dependências, pendências e resultados descrevem aquele pacote, não o estado atual. Não devem ser usados como instruções de liberação nem como evidência de homologação da V1.0.
