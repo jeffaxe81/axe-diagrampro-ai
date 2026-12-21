@@ -27,6 +27,11 @@ export class DiagramRepository {
       return diagram;
     });
   }
+  async getDiagram(organizationId:string,diagramId:string) {
+    const [result]=await this.db.select({diagram:diagrams}).from(diagrams).innerJoin(projects,eq(diagrams.projectId,projects.id))
+      .where(and(eq(projects.organizationId,organizationId),eq(diagrams.id,diagramId))).limit(1);
+    return result?.diagram??null;
+  }
   listRevisions(organizationId: string, diagramId: string) {
     return this.db.select({ revision: revisions.revision, createdAt: revisions.createdAt })
       .from(revisions)

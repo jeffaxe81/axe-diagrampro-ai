@@ -22,11 +22,11 @@ function object(value:unknown):Record<string,unknown>{if(!value||typeof value!==
 function positiveRevision(value:unknown):number{if(typeof value!=='number'||!Number.isInteger(value)||value<1||value>2147483647)throw Error('Revisão remota inválida');return value}
 function name(value:string):string{const result=value.trim();if(!result||result.length>200||/[\u0000\uD800-\uDFFF]/u.test(result))throw Error('Nome remoto inválido');return result}
 function content(value:unknown):Diagram{if(!valid(value))throw Error('Diagrama remoto incompatível com o editor');return {nodes:value.nodes,edges:value.edges}}
-export interface RemoteDiagram {id:string;revision:number;content:Diagram}
+export interface RemoteDiagram {id:string;name:string;projectId:string;revision:number;content:Diagram}
 export interface RemoteRevision {diagramId:string;revision:number;createdAt:string;content:Diagram}
 function diagramResult(value:unknown):RemoteDiagram{
- const d=object(value);if(typeof d.id!=='string')throw Error('Identificador de diagrama ausente');
- return {id:uuid(d.id),revision:positiveRevision(d.revision),content:content(d.content)}
+ const d=object(value);if(typeof d.id!=='string'||typeof d.projectId!=='string'||typeof d.name!=='string')throw Error('Identificador de diagrama ausente');
+ return {id:uuid(d.id),projectId:uuid(d.projectId),name:d.name,revision:positiveRevision(d.revision),content:content(d.content)}
 }
 async function fetchRemoteDiagramList(session:RemoteSession,projectId:string,signal?:AbortSignal):Promise<RemoteDiagram[]>{
  const result=await remoteRequest(session,'projects/'+uuid(projectId)+'/diagrams',signal);
@@ -56,4 +56,16 @@ export async function remoteGetRevision(session:RemoteSession,diagramId:string,r
  const result=object(await remoteRequest(session,'diagrams/'+uuid(diagramId)+'/revisions/'+positiveRevision(revision),signal));
  if(typeof result.diagramId!=='string'||uuid(result.diagramId).toLowerCase()!==diagramId.toLowerCase()||positiveRevision(result.revision)!==revision||typeof result.createdAt!=='string'||!Number.isFinite(Date.parse(result.createdAt)))throw Error('Resposta de revisão inválida');
  return {diagramId:result.diagramId,revision,createdAt:result.createdAt,content:content(result.content)};
+}
+
+export type RemoteProject={id:string;name:string};
+export async function remoteListProjects(session:RemoteSession,signal?:AbortSignal):Promise<RemoteProject[]>{
+ const result=await remoteRequest(session,'projects',signal);
+ if(!Array.isArray(result))throw Error('Lista de projetos inválida');
+ return result.map(value=>{const p=object(value);if(typeof p.id!=='string'||typeof p.name!=='string'||typeof p.organizationId!=='string'||p.organizationId.toLowerCase()!==session.organizationId.toLowerCase())throw Error('Projeto remoto inválido');return {id:uuid(p.id),name:p.name}});
+}
+export async function remoteGetDiagram(session:RemoteSession,diagramId:string,signal?:AbortSignal):Promise<RemoteDiagram>{
+ const result=diagramResult(await remoteRequest(session,'diagrams/'+uuid(diagramId),signal));
+ if(result.id.toLowerCase()!==diagramId.toLowerCase())throw Error('Resposta de diagrama inválida');
+ return result;
 }

@@ -20,6 +20,12 @@ export class ProjectsController {
     return id;
   }
   @Header('Cache-Control','no-store')
+  @Get('session')
+  async session(@Req() req:AuthenticatedRequest,@Param('organizationId') raw:string) {
+    const organizationId=await this.scope(req,raw,'viewer');
+    return {subject:subject(req),organizationId};
+  }
+  @Header('Cache-Control','no-store')
   @Get('projects')
   async projects(@Req() req: AuthenticatedRequest,@Param('organizationId') raw:string) {
     return this.repo.listProjects(await this.scope(req,raw,'viewer'));
@@ -41,6 +47,13 @@ export class ProjectsController {
     const org=await this.scope(req,raw,'editor');const data=parse(contracts.createDiagram,body);
     const result=await this.repo.createDiagram(org,parse(contracts.resourceId,project),data.name,data.content);
     if(!result) throw new ConflictException('Projeto indisponível');
+    return result;
+  }
+  @Header('Cache-Control','no-store')
+  @Get('diagrams/:diagramId')
+  async diagram(@Req() req:AuthenticatedRequest,@Param('organizationId') raw:string,@Param('diagramId') diagram:string) {
+    const result=await this.repo.getDiagram(await this.scope(req,raw,'viewer'),parse(contracts.resourceId,diagram));
+    if(!result)throw new NotFoundException('Diagrama indisponível');
     return result;
   }
   @Header('Cache-Control','no-store')
