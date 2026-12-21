@@ -1,0 +1,12 @@
+PASS anchor 0
+PASS anchor 90
+PASS anchor 180
+PASS anchor -90
+PASS anchor 45
+PASS SVG path parity default
+PASS SVG path parity straight
+PASS SVG path parity step
+PASS SVG path parity smoothstep
+PASS rounded path
+PASS resize undo redo
+TOTAL 11
