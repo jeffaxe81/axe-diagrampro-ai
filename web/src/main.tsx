@@ -111,12 +111,13 @@ function enableDrafts(enabled:boolean){
 }
 function openDraft(){
  try{
+  if(!draftKeySelected.startsWith(DRAFT_PREFIX)||!drafts.some(draft=>draft.key===draftKeySelected))throw Error('Selecione um rascunho válido');
   const raw=localStorage.getItem(draftKeySelected);if(raw===null)throw Error('Rascunho não encontrado');
   load(JSON.stringify(parseDraft(raw).diagram));
  }catch(e){reportProjectError(e)}
 }
 async function removeDraft(){
- const key=draftKeySelected;if(!key.startsWith(DRAFT_PREFIX)||!navigator.locks)return;
+ const key=draftKeySelected;if(!key.startsWith(DRAFT_PREFIX)||!drafts.some(draft=>draft.key===key)||!navigator.locks)return;
  try{
   const expected=localStorage.getItem(key);if(expected===null)return;
   if(draftSlot.current?.key===key)throw Error('Desative o rascunho automático antes de excluir o rascunho atual');
