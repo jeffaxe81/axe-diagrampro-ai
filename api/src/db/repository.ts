@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from './schema';
 const { projects, diagrams, revisions } = schema;
@@ -26,6 +26,22 @@ export class DiagramRepository {
       await tx.insert(revisions).values({ diagramId: diagram.id, revision: diagram.revision, content });
       return diagram;
     });
+  }
+  listRevisions(organizationId: string, diagramId: string) {
+    return this.db.select({ revision: revisions.revision, createdAt: revisions.createdAt })
+      .from(revisions)
+      .innerJoin(diagrams, eq(revisions.diagramId, diagrams.id))
+      .innerJoin(projects, eq(diagrams.projectId, projects.id))
+      .where(and(eq(projects.organizationId, organizationId), eq(diagrams.id, diagramId)))
+      .orderBy(desc(revisions.revision)).limit(100);
+  }
+  async getRevision(organizationId: string, diagramId: string, revision: number) {
+    const [result] = await this.db.select({ diagramId: revisions.diagramId, revision: revisions.revision, content: revisions.content, createdAt: revisions.createdAt })
+      .from(revisions)
+      .innerJoin(diagrams, eq(revisions.diagramId, diagrams.id))
+      .innerJoin(projects, eq(diagrams.projectId, projects.id))
+      .where(and(eq(projects.organizationId, organizationId), eq(diagrams.id, diagramId), eq(revisions.revision, revision))).limit(1);
+    return result ?? null;
   }
   async saveRevision(organizationId: string, diagramId: string, expectedRevision: number, content: unknown) {
     return this.db.transaction(async tx => {

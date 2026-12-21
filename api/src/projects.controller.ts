@@ -1,4 +1,4 @@
-import { BadRequestException, Body, ConflictException, Controller, Get, Header, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Get, Header, NotFoundException, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
 import { z } from 'zod';
 import { DiagramRepository } from './db/repository';
 import { IdentityGuard, subject, type AuthenticatedRequest } from './security/guard';
@@ -41,6 +41,20 @@ export class ProjectsController {
     const org=await this.scope(req,raw,'editor');const data=parse(contracts.createDiagram,body);
     const result=await this.repo.createDiagram(org,parse(contracts.resourceId,project),data.name,data.content);
     if(!result) throw new ConflictException('Projeto indisponível');
+    return result;
+  }
+  @Header('Cache-Control','no-store')
+  @Get('diagrams/:diagramId/revisions')
+  async revisions(@Req() req: AuthenticatedRequest,@Param('organizationId') raw:string,@Param('diagramId') diagram:string) {
+    return this.repo.listRevisions(await this.scope(req,raw,'viewer'),parse(contracts.resourceId,diagram));
+  }
+  @Header('Cache-Control','no-store')
+  @Get('diagrams/:diagramId/revisions/:revision')
+  async revision(@Req() req: AuthenticatedRequest,@Param('organizationId') raw:string,@Param('diagramId') diagram:string,@Param('revision') revision:string) {
+    const org=await this.scope(req,raw,'viewer');
+    const number=parse(z.string().regex(/^[1-9][0-9]{0,9}$/).transform(Number).pipe(z.number().int().min(1).max(2147483647)),revision);
+    const result=await this.repo.getRevision(org,parse(contracts.resourceId,diagram),number);
+    if(!result)throw new NotFoundException('Revisão indisponível');
     return result;
   }
   @Header('Cache-Control','no-store')
