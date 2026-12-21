@@ -33,6 +33,6 @@ export const diagramContent = z.object({nodes:z.array(node).max(10000),edges:z.a
 });
 export const organizationId = id;
 export const resourceId = id;
-export const createProject = z.object({name}).strict();
-export const createDiagram = z.object({name,content:diagramContent}).strict();
+export const createProject = z.object({name,requestId:id}).strict();
+export const createDiagram = z.object({name,content:diagramContent,requestId:id}).strict();
 export const saveDiagram = z.object({expectedRevision:z.number().int().min(1).max(2147483646),content:diagramContent}).strict();

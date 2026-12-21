@@ -5,7 +5,7 @@ const PENDING='axe-diagram:oidc:pending:v1';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HEX=/^[0-9a-f]{64}$/;
 type Pending={state:string;verifier:string;organizationId:string;createdAt:number;issuer:string;clientId:string;redirectUri:string};
-export type AuthenticatedSession=RemoteSession&{expiresAt:number};
+export type AuthenticatedSession=RemoteSession&{expiresAt:number;refreshAt:number;refreshToken?:string};
 
 function config(){
  const issuer=String(import.meta.env.VITE_OIDC_ISSUER??'').replace(/\/+$/,'');
@@ -48,14 +48,30 @@ export async function finishLogin():Promise<AuthenticatedSession|null>{
  if(error||!code||code.length>4096)throw Error('Login OIDC não concluído');
  const response=await fetch(cfg.issuer+'/protocol/openid-connect/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',client_id:cfg.clientId,code,redirect_uri:cfg.redirectUri,code_verifier:p.verifier}),cache:'no-store',credentials:'omit',redirect:'error'});
  if(!response.ok)throw Error('Não foi possível concluir a troca de código');
- const payload:unknown=await response.json();
+ return verifiedSession(await response.json(),p.organizationId);
+}
+async function verifiedSession(payload:unknown,organizationId:string,previous?:AuthenticatedSession,signal?:AbortSignal):Promise<AuthenticatedSession>{
  if(!payload||typeof payload!=='object')throw Error('Resposta OIDC inválida');
  const token=payload as Record<string,unknown>;
  if(typeof token.access_token!=='string'||token.access_token.length>16377||!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token.access_token)||typeof token.token_type!=='string'||token.token_type.toLowerCase()!=='bearer'||typeof token.expires_in!=='number'||!Number.isFinite(token.expires_in)||token.expires_in<=0)throw Error('Credencial OIDC inválida');
- const session={organizationId:p.organizationId,subject:'',accessToken:token.access_token};
- // Never trust browser-decoded JWT claims. The API verifies signature, issuer, audience and membership.
- const expiresAt=Date.now()+Math.min(token.expires_in,86400)*1000;
- const identity=await remoteRequest(session,'session');
- if(!identity||typeof identity!=='object'||!('subject' in identity)||typeof identity.subject!=='string'||!identity.subject||!('organizationId' in identity)||typeof identity.organizationId!=='string'||identity.organizationId.toLowerCase()!==p.organizationId.toLowerCase())throw Error('Identidade ou organização não confirmada');
- return {...session,subject:identity.subject,organizationId:identity.organizationId,expiresAt};
+ if(token.refresh_token!==undefined&&(typeof token.refresh_token!=='string'||!token.refresh_token||token.refresh_token.length>32768||/[\s\u0000-\u001f\u007f]/.test(token.refresh_token)))throw Error('Credencial de renovação inválida');
+ const session={organizationId,subject:'',accessToken:token.access_token};
+ const now=Date.now(),lifetime=Math.min(token.expires_in,86400)*1000,expiresAt=now+lifetime,refreshAt=expiresAt-Math.min(60000,lifetime/2);
+ // The API checks JWT claims and membership; rotated credentials must preserve identity.
+ const identity=await remoteRequest(session,'session',signal);
+ if(!identity||typeof identity!=='object'||!('subject' in identity)||typeof identity.subject!=='string'||!identity.subject||!('organizationId' in identity)||typeof identity.organizationId!=='string'||identity.organizationId.toLowerCase()!==organizationId.toLowerCase()||(previous&&identity.subject!==previous.subject)||Date.now()>=expiresAt)throw Error('Identidade ou organização não confirmada');
+ return {...session,subject:identity.subject,organizationId:identity.organizationId,expiresAt,refreshAt,refreshToken:typeof token.refresh_token==='string'?token.refresh_token:previous?.refreshToken};
+}
+export async function refreshSession(previous:AuthenticatedSession,signal?:AbortSignal):Promise<AuthenticatedSession>{
+ const cfg=config();if(!cfg||!previous.refreshToken)throw Error('Renovação não disponível');
+ const response=await fetch(cfg.issuer+'/protocol/openid-connect/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',client_id:cfg.clientId,refresh_token:previous.refreshToken}),cache:'no-store',credentials:'omit',redirect:'error',signal});
+ if(!response.ok)throw Error('Renovação não confirmada; entre novamente');
+ return verifiedSession(await response.json(),previous.organizationId,previous,signal);
+}
+export function federatedLogoutUrl():string{
+ const cfg=config();if(!cfg)throw Error('OIDC não configurado');
+ // Keycloak accepts client_id with an allowlisted post-logout redirect; avoids exposing credentials in the URL.
+ const url=new URL(cfg.issuer+'/protocol/openid-connect/logout');
+ url.search=new URLSearchParams({client_id:cfg.clientId,post_logout_redirect_uri:cfg.redirectUri}).toString();
+ return url.href;
 }

@@ -7,7 +7,7 @@ export async function remoteRequest(session:RemoteSession,path:string,signal?:Ab
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(session.organizationId)) throw new Error('Organização inválida');
   if (!session.accessToken || /[\s\u0000-\u001f\u007f]/.test(session.accessToken)) throw new Error('Credencial inválida');
   const response=await fetch('/api/organizations/'+encodeURIComponent(session.organizationId)+'/'+path,{method:mutation?.method??'GET',headers:{Authorization:'Bearer '+session.accessToken,...(mutation?{'Content-Type':'application/json'}:{})},body:mutation?JSON.stringify(mutation.body):undefined,signal,cache:'no-store',credentials:'omit',redirect:'error'});
-  if(response.status===409)throw new Error('Conflito de revisão; recarregue o documento antes de salvar');
+  if(response.status===409)throw new Error('Conflito de dados ou revisão; consulte o servidor antes de reenviar');
   if(!response.ok) throw new Error('Falha na operação remota ('+response.status+')');
   return response.json() as Promise<unknown>;
 }
@@ -34,12 +34,12 @@ async function fetchRemoteDiagramList(session:RemoteSession,projectId:string,sig
  return result.map(item=>diagramResult(object(item).diagram));
 }
 export {fetchRemoteDiagramList};
-export async function remoteCreateProject(session:RemoteSession,projectName:string,signal?:AbortSignal):Promise<string>{
- const result=object(await remoteRequest(session,'projects',signal,{method:'POST',body:{name:name(projectName)}}));
+export async function remoteCreateProject(session:RemoteSession,projectName:string,requestId:string,signal?:AbortSignal):Promise<string>{
+ const result=object(await remoteRequest(session,'projects',signal,{method:'POST',body:{name:name(projectName),requestId:uuid(requestId)}}));
  if(typeof result.id!=='string')throw Error('Identificador de projeto ausente');return uuid(result.id);
 }
-export async function remoteCreateDiagram(session:RemoteSession,projectId:string,diagramName:string,diagram:Diagram,signal?:AbortSignal):Promise<RemoteDiagram>{
- return diagramResult(await remoteRequest(session,'projects/'+uuid(projectId)+'/diagrams',signal,{method:'POST',body:{name:name(diagramName),content:content(diagram)}}));
+export async function remoteCreateDiagram(session:RemoteSession,projectId:string,diagramName:string,diagram:Diagram,requestId:string,signal?:AbortSignal):Promise<RemoteDiagram>{
+ return diagramResult(await remoteRequest(session,'projects/'+uuid(projectId)+'/diagrams',signal,{method:'POST',body:{name:name(diagramName),content:content(diagram),requestId:uuid(requestId)}}));
 }
 export async function remoteSaveRevision(session:RemoteSession,diagramId:string,expectedRevision:number,diagram:Diagram,signal?:AbortSignal):Promise<RemoteDiagram>{
  positiveRevision(expectedRevision);if(expectedRevision===2147483647)throw Error('Limite de revisões atingido');

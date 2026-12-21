@@ -34,7 +34,10 @@ export class ProjectsController {
   @Post('projects')
   async create(@Req() req: AuthenticatedRequest,@Param('organizationId') raw:string,@Body() body:unknown) {
     const org=await this.scope(req,raw,'editor');
-    return this.repo.createProject(org,parse(contracts.createProject,body).name);
+    const data=parse(contracts.createProject,body);
+    const result=await this.repo.createProject(org,data.name,subject(req),data.requestId);
+    if(!result)throw new ConflictException('Chave de criação reutilizada com dados diferentes');
+    return result;
   }
   @Header('Cache-Control','no-store')
   @Get('projects/:projectId/diagrams')
@@ -45,8 +48,8 @@ export class ProjectsController {
   @Post('projects/:projectId/diagrams')
   async createDiagram(@Req() req: AuthenticatedRequest,@Param('organizationId') raw:string,@Param('projectId') project:string,@Body() body:unknown) {
     const org=await this.scope(req,raw,'editor');const data=parse(contracts.createDiagram,body);
-    const result=await this.repo.createDiagram(org,parse(contracts.resourceId,project),data.name,data.content);
-    if(!result) throw new ConflictException('Projeto indisponível');
+    const result=await this.repo.createDiagram(org,parse(contracts.resourceId,project),data.name,data.content,subject(req),data.requestId);
+    if(!result) throw new ConflictException('Projeto indisponível ou chave de criação reutilizada com dados diferentes');
     return result;
   }
   @Header('Cache-Control','no-store')
