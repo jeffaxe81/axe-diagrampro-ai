@@ -82,12 +82,13 @@ const [autoEnabled,setAutoEnabled]=useState(false);
 const autoTarget=useRef<{id:string;expected:string}|null>(null);
 const [draftEnabled,setDraftEnabled]=useState(false);
 const draftActive=useRef(false);
+ const draftGeneration=useRef(0);
 const [drafts,setDrafts]=useState<DraftSummary[]>([]);
 const [draftKeySelected,setDraftKeySelected]=useState('');
 const draftSlot=useRef<{key:string;expected:string|null}|null>(null);
 const draftBaseline=useRef('');
 function stopAuto(){autoTarget.current=null;setAutoEnabled(false)}
-function startFreshDraft(){draftSlot.current=null;draftBaseline.current=JSON.stringify(persistentDiagram(current()))}
+function startFreshDraft(){draftGeneration.current++;draftSlot.current=null;draftBaseline.current=JSON.stringify(persistentDiagram(current()))}
 function refreshDrafts(){
  try{
   const list:DraftSummary[]=[];
@@ -108,6 +109,7 @@ function parseDraft(raw:string):{updatedAt:string;diagram:Diagram}{
 React.useEffect(()=>{refreshDrafts();window.addEventListener('storage',refreshDrafts);return()=>window.removeEventListener('storage',refreshDrafts)},[]);
 function enableDrafts(enabled:boolean){
  if(enabled&&!navigator.locks){msg('Rascunhos automáticos exigem Web Locks');return}
+ draftGeneration.current++;
  if(enabled){draftBaseline.current='';draftSlot.current=null}
  else draftSlot.current=null;
  draftActive.current=enabled;setDraftEnabled(enabled)
@@ -145,18 +147,19 @@ React.useEffect(()=>{
  if(!draftEnabled&&!autoEnabled)return;
  let cancelled=false;let raw:string;
  try{raw=snapshotProject()}catch{return}
- const draftTimer=draftEnabled?setTimeout(()=>{
+ const generation=draftGeneration.current;
+  const draftTimer=draftEnabled?setTimeout(()=>{
   void (async()=>{try{
-   if(cancelled||!draftActive.current||!navigator.locks||raw===draftBaseline.current)return;
+   if(cancelled||draftGeneration.current!==generation||!draftActive.current||!navigator.locks||raw===draftBaseline.current)return;
    await navigator.locks.request('axe-diagram-save',{mode:'exclusive'},()=>{
-    if(cancelled||!draftActive.current||snapshotProject()!==raw)return;
+    if(cancelled||draftGeneration.current!==generation||!draftActive.current||snapshotProject()!==raw)return;
     const slot=draftSlot.current??{key:DRAFT_PREFIX+crypto.randomUUID(),expected:null};
     if(localStorage.getItem(slot.key)!==slot.expected)throw Error('Rascunho modificado por outro contexto; reative o salvamento');
     const value=JSON.stringify({schemaVersion:1,updatedAt:new Date().toISOString(),diagram:parseSavedDiagram(raw)});
     parseDraft(value);localStorage.setItem(slot.key,value);
     draftSlot.current={key:slot.key,expected:value};draftBaseline.current=raw;refreshDrafts();
    });
-  }catch(e){draftActive.current=false;setDraftEnabled(false);draftSlot.current=null;reportProjectError(e)}})();
+  }catch(e){if(!cancelled&&draftGeneration.current===generation){draftGeneration.current++;draftActive.current=false;setDraftEnabled(false);draftSlot.current=null;reportProjectError(e)}}})();
  },1500):undefined;
  const target=autoTarget.current;
  const autoTimer=autoEnabled&&target?setTimeout(()=>{
