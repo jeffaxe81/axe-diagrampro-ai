@@ -1,0 +1,7 @@
+M02 SHA256 verified: 07767e4dcdcf478a38d81f0cb4560bad1ac857a2450bc07d60b4803c4c6c0651
+GitHub get_repo: HTTP 404
+Node v22.16.0 (target CI Node 24 not validated)
+History runtime assertions: PASS
+TypeScript transpilation syntax: PASS (not full typecheck)
+Registry DNS lookup: failed; offline npm lock generation: ENOTCACHED both apps
+Full build, Vitest, browser integration, Docker, remote CI: NOT RUN
