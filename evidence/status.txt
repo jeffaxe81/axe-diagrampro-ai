@@ -1,0 +1,4 @@
+GitHub GET: HTTP 404
+Node local: v22.16.0
+Registry: DNS resolution failed; npm install timed out.
+No lockfiles generated. CI not run.
