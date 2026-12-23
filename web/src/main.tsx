@@ -177,7 +177,7 @@ React.useEffect(()=>{
     const next={...p,versions:[...p.versions,{revision,createdAt:new Date().toISOString(),diagram:parseSavedDiagram(raw)}]};
     writeProject(next);target.expected=JSON.stringify(next);refreshProjects();msg('Versão automática '+revision+' salva em '+p.name);
    });
-  }catch(e){if(autoTarget.current===target)stopAuto();reportProjectError(e)}})();
+  }catch(e){if(!cancelled&&autoTarget.current===target){stopAuto();reportProjectError(e)}}})();
  },30000):undefined;
  return()=>{cancelled=true;clearTimeout(draftTimer);clearTimeout(autoTimer)};
 },[d,draftEnabled,autoEnabled]);
