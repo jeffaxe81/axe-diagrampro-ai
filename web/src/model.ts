@@ -3,14 +3,15 @@ import type {Node,Edge} from '@xyflow/react';
 const invalidText=(value:string)=>/[\u0000\uD800-\uDFFF]/u.test(value);
 // JSON persistence must not silently convert non-finite numbers or invalid Unicode.
 function validJsonValues(root:unknown):boolean {
- const pending:{value:unknown;exit?:boolean}[]=[{value:root}];const active=new WeakSet<object>();const seen=new WeakSet<object>();
+ const pending:{value:unknown;depth:number;exit?:boolean}[]=[{value:root,depth:0}];const active=new WeakSet<object>();let visited=0;
  while(pending.length){const frame=pending.pop()!;const v=frame.value;
+ if(!frame.exit&&(++visited>200000||frame.depth>64))return false;
  if(typeof v==='number'&&!Number.isFinite(v))return false;
  if(typeof v==='bigint'||typeof v==='function'||typeof v==='symbol')return false;
  if(typeof v==='string'&&invalidText(v))return false;
- if(v&&typeof v==='object'){if(frame.exit){active.delete(v);seen.add(v);continue;}if(active.has(v))return false;if(seen.has(v))continue;const proto=Object.getPrototypeOf(v);if(Array.isArray(v)?proto!==Array.prototype:proto!==Object.prototype&&proto!==null)return false;if(Object.getOwnPropertySymbols(v).length)return false;if(Object.values(Object.getOwnPropertyDescriptors(v)).some(descriptor=>!Object.prototype.hasOwnProperty.call(descriptor,'value')))return false;if(Object.getOwnPropertyNames(v).some(key=>!(Array.isArray(v)&&key==='length')&&!Object.prototype.propertyIsEnumerable.call(v,key)))return false;active.add(v);pending.push({value:v,exit:true});
- if(Array.isArray(v)){for(let i=0;i<v.length;i++)if(!Object.prototype.hasOwnProperty.call(v,i)||v[i]===undefined)return false;for(const key of Object.keys(v)){const index=Number(key);if(!Number.isInteger(index)||index<0||index>=v.length||String(index)!==key)return false;}}
- for(const [k,value] of Object.entries(v)){if(invalidText(k))return false;pending.push({value})}
+ if(v&&typeof v==='object'){if(frame.exit){active.delete(v);continue;}if(active.has(v))return false;const proto=Object.getPrototypeOf(v);if(Array.isArray(v)?proto!==Array.prototype:proto!==Object.prototype&&proto!==null)return false;if(Object.getOwnPropertySymbols(v).length)return false;if(Object.values(Object.getOwnPropertyDescriptors(v)).some(descriptor=>!Object.prototype.hasOwnProperty.call(descriptor,'value')))return false;if(Object.getOwnPropertyNames(v).some(key=>!(Array.isArray(v)&&key==='length')&&!Object.prototype.propertyIsEnumerable.call(v,key)))return false;active.add(v);pending.push({value:v,depth:frame.depth,exit:true});
+ if(Array.isArray(v)){if(v.length>200000)return false;for(let i=0;i<v.length;i++)if(!Object.prototype.hasOwnProperty.call(v,i)||v[i]===undefined)return false;for(const key of Object.keys(v)){const index=Number(key);if(!Number.isInteger(index)||index<0||index>=v.length||String(index)!==key)return false;}}
+ for(const [k,value] of Object.entries(v)){if(invalidText(k))return false;if(pending.length>=200000)return false;pending.push({value,depth:frame.depth+1})}
  }}
  return true;
 }
