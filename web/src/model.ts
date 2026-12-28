@@ -7,7 +7,7 @@ function validJsonValues(root:unknown):boolean {
  while(pending.length){const frame=pending.pop()!;const v=frame.value;
  if(!frame.exit&&(++visited>200000||frame.depth>64))return false;
  if(typeof v==='number'&&!Number.isFinite(v))return false;
- if(typeof v==='bigint'||typeof v==='function'||typeof v==='symbol')return false;
+ if(typeof v==='undefined'||typeof v==='bigint'||typeof v==='function'||typeof v==='symbol')return false;
  if(typeof v==='string'&&(invalidText(v)||(textUnits+=v.length)>2000000))return false;
  if(v&&typeof v==='object'){if(frame.exit){active.delete(v);continue;}if(active.has(v))return false;const proto=Object.getPrototypeOf(v);if(Array.isArray(v)?proto!==Array.prototype:proto!==Object.prototype&&proto!==null)return false;if(Object.getOwnPropertySymbols(v).length)return false;if(Object.values(Object.getOwnPropertyDescriptors(v)).some(descriptor=>!Object.prototype.hasOwnProperty.call(descriptor,'value')))return false;if(Object.getOwnPropertyNames(v).some(key=>!(Array.isArray(v)&&key==='length')&&!Object.prototype.propertyIsEnumerable.call(v,key)))return false;active.add(v);pending.push({value:v,depth:frame.depth,exit:true});
  if(Array.isArray(v)){if(v.length>200000)return false;for(let i=0;i<v.length;i++)if(!Object.prototype.hasOwnProperty.call(v,i)||v[i]===undefined)return false;for(const key of Object.keys(v)){const index=Number(key);if(!Number.isInteger(index)||index<0||index>=v.length||String(index)!==key)return false;}}
