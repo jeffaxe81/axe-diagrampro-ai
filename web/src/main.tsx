@@ -23,7 +23,7 @@ function savedCopies():SavedCopy[]{
  const copies:SavedCopy[]=[];
  for(let i=0;i<localStorage.length;i++){
   const key=localStorage.key(i);if(!key||!key.startsWith(COPY_PREFIX))continue;
-  const match=/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}):(.*)$/i.exec(key.slice(COPY_PREFIX.length));
+  const match=/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}):([\s\S]*)$/i.exec(key.slice(COPY_PREFIX.length));
   if(!match)continue;
   try{const label=decodeURIComponent(match[2]);if(label)copies.push({key,label:label+' ('+match[1].slice(0,8)+')'})}catch{/* Ignore malformed keys without modifying storage. */}
  }
