@@ -31,7 +31,7 @@ function diagramResult(value:unknown):RemoteDiagram{
 async function fetchRemoteDiagramList(session:RemoteSession,projectId:string,signal?:AbortSignal):Promise<RemoteDiagram[]>{
  const result=await remoteRequest(session,'projects/'+uuid(projectId)+'/diagrams',signal);
  if(!Array.isArray(result))throw Error('Lista de diagramas inválida');
- return result.map(item=>diagramResult(object(item).diagram));
+ return result.map(item=>{const diagram=diagramResult(object(item).diagram);if(diagram.projectId.toLowerCase()!==projectId.toLowerCase())throw Error('Projeto do diagrama remoto divergente');return diagram});
 }
 export {fetchRemoteDiagramList};
 export async function remoteCreateProject(session:RemoteSession,projectName:string,requestId:string,signal?:AbortSignal):Promise<string>{
@@ -39,7 +39,9 @@ export async function remoteCreateProject(session:RemoteSession,projectName:stri
  if(typeof result.id!=='string')throw Error('Identificador de projeto ausente');return uuid(result.id);
 }
 export async function remoteCreateDiagram(session:RemoteSession,projectId:string,diagramName:string,diagram:Diagram,requestId:string,signal?:AbortSignal):Promise<RemoteDiagram>{
- return diagramResult(await remoteRequest(session,'projects/'+uuid(projectId)+'/diagrams',signal,{method:'POST',body:{name:name(diagramName),content:content(diagram),requestId:uuid(requestId)}}));
+ const result=diagramResult(await remoteRequest(session,'projects/'+uuid(projectId)+'/diagrams',signal,{method:'POST',body:{name:name(diagramName),content:content(diagram),requestId:uuid(requestId)}}));
+ if(result.projectId.toLowerCase()!==projectId.toLowerCase())throw Error('Projeto do diagrama remoto divergente');
+ return result;
 }
 export async function remoteSaveRevision(session:RemoteSession,diagramId:string,expectedRevision:number,diagram:Diagram,signal?:AbortSignal):Promise<RemoteDiagram>{
  positiveRevision(expectedRevision);if(expectedRevision===2147483647)throw Error('Limite de revisões atingido');
