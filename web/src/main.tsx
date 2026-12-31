@@ -190,7 +190,7 @@ async function changeProjectState(state:ProjectState){
   if(!confirm((state==='trash'?'Mover para a lixeira':state==='archived'?'Arquivar':'Restaurar')+' o projeto '+p.name+'? Todas as revisões serão mantidas.'))return;
   await navigator.locks.request('axe-diagram-save',{mode:'exclusive'},()=>{
    if(localStorage.getItem(key)!==expected){msg('Projeto alterado durante a espera');return}
-   writeProject({...p,state});stopAuto();refreshProjects();msg(state==='trash'?'Projeto movido para lixeira recuperável':state==='archived'?'Projeto arquivado':'Projeto restaurado');
+   writeProject({...p,state});if(autoTarget.current?.id===p.id)stopAuto();refreshProjects();msg(state==='trash'?'Projeto movido para lixeira recuperável':state==='archived'?'Projeto arquivado':'Projeto restaurado');
   });
  }catch(e){reportProjectError(e)}
 }
@@ -248,7 +248,7 @@ async function appendRevision(){
    if(p.versions.length>=PROJECT_LIMIT)throw Error('Limite de 50 versões atingido; crie outro projeto');
    const revision=p.versions.length+1;
    writeProject({...p,versions:[...p.versions,{revision,createdAt:new Date().toISOString(),diagram:parseSavedDiagram(raw)}]});
-   stopAuto();refreshProjects();msg('Versão '+revision+' salva em '+p.name);
+   if(autoTarget.current?.id===id)stopAuto();refreshProjects();msg('Versão '+revision+' salva em '+p.name);
   });
  }catch(e){reportProjectError(e)}
 }
@@ -298,7 +298,7 @@ async function renameProject(){
   if(!name||name===p.name)return;if(!projectName(name))throw Error('Nome de projeto inválido');
   await navigator.locks.request('axe-diagram-save',{mode:'exclusive'},()=>{
    if(localStorage.getItem(key)!==expected){msg('Renomeação cancelada: projeto alterado em outro contexto');return}
-   writeProject({...p,name});stopAuto();refreshProjects();msg('Projeto renomeado');
+   writeProject({...p,name});if(autoTarget.current?.id===id)stopAuto();refreshProjects();msg('Projeto renomeado');
   });
  }catch(e){reportProjectError(e)}
 }
